@@ -12,6 +12,30 @@ class _WindowManagerDesktop extends NamidaWindowManager {
     await windowManager.setPreventClose(true);
   }
 
+  static final _user32 = Platform.isWindows ? ffi.DynamicLibrary.open('user32.dll') : null;
+  static late final _getActiveWindow = _user32!.lookupFunction<ffi.IntPtr Function(), int Function()>('GetActiveWindow');
+  static late final _showWindow = _user32!.lookupFunction<ffi.Int32 Function(ffi.IntPtr hWnd, ffi.Int32 nCmdShow), int Function(int hWnd, int nCmdShow)>('ShowWindow');
+
+  @override
+  Future<void> toggleMinimize() async {
+    final isMinimized = await windowManager.isMinimized();
+    if (isMinimized) {
+      await windowManager.restore();
+      return;
+    }
+    if (Platform.isWindows && await windowManager.isFullScreen()) {
+      // -- window_manager's Minimize() returns early when IsFullScreen() is true
+      final hwnd = _getActiveWindow();
+      if (hwnd != 0) {
+        const swMinimize = 6;
+        _showWindow(hwnd, swMinimize);
+        return;
+      }
+      await windowManager.setFullScreen(false);
+    }
+    await windowManager.minimize();
+  }
+
   @override
   Future<void> restorePosition() async {
     final windowOptions = WindowOptions(

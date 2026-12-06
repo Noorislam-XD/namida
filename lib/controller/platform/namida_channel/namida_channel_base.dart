@@ -149,6 +149,7 @@ abstract class NamidaChannel {
   final _onResume = <FutureOr<void> Function()>[];
   final _onSuspending = <FutureOr<void> Function()>[];
   final _onDestroy = <FutureOr<void> Function()>[];
+  final _onStylusHoverExit = <void Function()>[];
 
   void addOnDestroy(FutureOr<void> Function() fn) {
     _onDestroy.add(fn);
@@ -162,6 +163,10 @@ abstract class NamidaChannel {
     _onSuspending.add(fn);
   }
 
+  void addOnStylusHoverExit(void Function() fn) {
+    _onStylusHoverExit.add(fn);
+  }
+
   void removeOnDestroy(FutureOr<void> Function() fn) {
     _onDestroy.remove(fn);
   }
@@ -172,6 +177,10 @@ abstract class NamidaChannel {
 
   void removeOnSuspending(FutureOr<void> Function() fn) {
     _onSuspending.remove(fn);
+  }
+
+  void removeOnStylusHoverExit(void Function() fn) {
+    _onStylusHoverExit.remove(fn);
   }
 }
 

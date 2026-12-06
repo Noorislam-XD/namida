@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Rational
+import android.view.MotionEvent
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import android.window.SplashScreenView
@@ -426,9 +427,20 @@ class NamidaMainActivity : FlutterActivity() {
       }
   }
 
+  override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+    if (ev.actionMasked == MotionEvent.ACTION_HOVER_EXIT && ::channel.isInitialized) {
+      val toolType = ev.getToolType(ev.actionIndex)
+      if (toolType == MotionEvent.TOOL_TYPE_STYLUS || toolType == MotionEvent.TOOL_TYPE_ERASER) {
+        channel.invokeMethod("onStylusHoverExit", null)
+      }
+    }
+    return super.dispatchGenericMotionEvent(ev)
+  }
+
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     // -- some roms reset the window attributes while the app is in the background
     if (hasFocus) DisplayRefreshRate.applyMax(this)
+    if (!hasFocus && ::channel.isInitialized) channel.invokeMethod("onStylusHoverExit", null)
     super.onWindowFocusChanged(hasFocus)
   }
 

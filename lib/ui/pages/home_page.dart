@@ -820,6 +820,8 @@ class _TracksHomePageState extends _HomePageStateBase<TrackWithDate, Track, Home
 
   @override
   void onTopRecentsUpdated() {
+    _topRecentAlbums.clear();
+    _topRecentArtists.clear();
     for (var e in _topRecentListened) {
       // -- Top Recent Albums --
       for (var identifier in e.key.albumsIdentifiersModified) {
@@ -827,10 +829,12 @@ class _TracksHomePageState extends _HomePageStateBase<TrackWithDate, Track, Home
       }
 
       // -- Top Recent Artists --
-      for (var e in e.key.artistsList) {
-        _topRecentArtists.update(e, (value) => value + 1, ifAbsent: () => 1);
+      for (var artist in e.key.artistsList) {
+        _topRecentArtists.update(artist, (value) => value + 1, ifAbsent: () => 1);
       }
     }
+    _topRecentAlbums.sortByReverse((e) => e.value);
+    _topRecentArtists.sortByReverse((e) => e.value);
   }
 
   Future<void> _updateCurrentRecentsSourceTypeAndSetState(QueueSourceEnum? type) async {

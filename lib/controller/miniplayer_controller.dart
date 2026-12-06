@@ -272,6 +272,7 @@ class MiniPlayerController {
   /// frozen prev/current/next indices while a horizontal transition is in flight.
   final displayIndicesOverride = Rxn<MiniplayerDisplayIndices>();
   int _snapGeneration = 0;
+  int _verticalSnapGeneration = 0;
   int? _pendingSnapDir;
   Future<void>? _pendingIndexChange;
 
@@ -549,6 +550,7 @@ class MiniPlayerController {
 
   void snapToExpanded({bool haptic = true}) async {
     if (!_screenValuesInitialized) return;
+    final gen = ++_verticalSnapGeneration;
 
     WakelockController.inst.updateMiniplayerStatus(true);
     ScrollSearchController.inst.unfocusKeyboard();
@@ -558,18 +560,19 @@ class MiniPlayerController {
     if (_prevOffset < maxOffset) bounceUp = true;
     if (_prevOffset > maxOffset) bounceDown = true;
     await _snap(haptic: haptic, curve: Curves.fastEaseInToSlowEaseOut);
-    if (_immersiveModeEnabled) setImmersiveMode(true);
+    if (gen == _verticalSnapGeneration && _immersiveModeEnabled) setImmersiveMode(true);
   }
 
   void snapToMini({bool haptic = true}) async {
     if (!_screenValuesInitialized || _miniplayerIsWideScreen) return;
+    final gen = ++_verticalSnapGeneration;
 
     WakelockController.inst.updateMiniplayerStatus(false);
     queueSearch.close();
     _offset = 0;
     bounceDown = false;
     await _snap(haptic: haptic, curve: _bouncingCurve);
-    if (_immersiveModeEnabled) setImmersiveMode(false);
+    if (gen == _verticalSnapGeneration && _immersiveModeEnabled) setImmersiveMode(false);
   }
 
   /// set [enabled] to null to refresh based on default values.
@@ -590,7 +593,11 @@ class MiniPlayerController {
 
   Future<void> snapToQueue({bool animateScrollController = true, bool haptic = true}) async {
     if (!_screenValuesInitialized) return;
-    if (isInQueue && _offset >= maxOffset * 2) return;
+    if (isInQueue && _offset >= maxOffset * 2) {
+      if (_immersiveModeEnabled) setImmersiveMode(true);
+      return;
+    }
+    final gen = ++_verticalSnapGeneration;
 
     WakelockController.inst.updateMiniplayerStatus(false);
     _offset = maxOffset * 2;
@@ -604,6 +611,7 @@ class MiniPlayerController {
       });
     }
     await _snap(haptic: haptic, curve: _bouncingCurveSoft);
+    if (gen == _verticalSnapGeneration && _immersiveModeEnabled) setImmersiveMode(true);
   }
 
   Future<void> animateMiniplayer(

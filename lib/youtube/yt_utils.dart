@@ -585,7 +585,7 @@ class YTUtils {
 
     final int? stopAfterItems = isFromQueue
         ? Player.inst.sleepAfterItemsForIndex(queueIndex)
-        : videoId == Player.inst.currentVideo?.id
+        : Player.inst.currentQueue.value.isNotEmpty && videoId == Player.inst.currentVideo?.id
         ? 1
         : null;
     final isStoppingAfterItems = stopAfterItems != null && Player.inst.isSleepingAfterItems(stopAfterItems);

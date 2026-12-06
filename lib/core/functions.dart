@@ -546,7 +546,7 @@ class NamidaOnTaps {
             if (!canRestoreCustomOrder) {
               onFinalUpdatePropertySort(sorts, newSortReverse);
             } else if (pl.isReadOnly) {
-              onFinalUpdatePropertySort(sorts, newSortReverse, restoreCustomOrder: true); // -- the source order is back on next refresh anyways
+              onFinalUpdatePropertySort(sorts, false, restoreCustomOrder: true); // -- the source order is back on next refresh anyways
             } else {
               NamidaNavigator.inst.navigateDialog(
                 dialog: CustomBlurryDialog(
@@ -564,7 +564,7 @@ class NamidaOnTaps {
                     NamidaButton(
                       text: lang.confirm,
                       onTap: () {
-                        onFinalUpdatePropertySort(sorts, newSortReverse, restoreCustomOrder: true);
+                        onFinalUpdatePropertySort(sorts, false, restoreCustomOrder: true);
                         NamidaNavigator.inst.closeDialog();
                       },
                     ),

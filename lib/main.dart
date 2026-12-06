@@ -7,6 +7,7 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -154,6 +155,10 @@ Future<bool> _mainAppInitialization() async {
           // 200*200ms = 40s
           exit(1);
         }
+      }
+      final binding = WidgetsBinding.instance;
+      if (binding is _NamidaWidgetsBinding) {
+        NamidaChannel.inst.addOnStylusHoverExit(binding.clearStylusHover);
       }
     } else if (Platform.isIOS) {
       NamidaDeviceInfo.iosVersion = await NamidaChannel.inst.getPlatformSdk().catchError((_) => -1);
@@ -944,6 +949,68 @@ class _HttpCacheCustomCacheConfig extends GlobalCacheConfig {
 class _NamidaWidgetsBinding extends WidgetsFlutterBinding {
   @override
   bool get disableAnimations => settings.extra.reduceAnimations.value || super.disableAnimations;
+
+  final _activeStylusEvents = <int, PointerEvent>{};
+  final _stylusUpTimers = <int, Timer>{};
+
+  static bool _isStylus(PointerDeviceKind kind) => kind == PointerDeviceKind.stylus || kind == PointerDeviceKind.invertedStylus;
+
+  /// Android's touch processor drops ACTION_HOVER_EXIT and skips PointerChange.REMOVE on stylus ACTION_UP,
+  /// leaving MouseTracker stuck at the last stylus coordinates until restart.
+  void clearStylusHover({bool force = false}) {
+    if (_activeStylusEvents.isEmpty) return;
+    for (final device in _activeStylusEvents.keys.toList()) {
+      final last = _activeStylusEvents[device];
+      if (!force && (last is PointerDownEvent || last is PointerMoveEvent)) continue;
+      _scheduleStylusRemove(device);
+    }
+  }
+
+  void _scheduleStylusRemove(int device) {
+    final last = _activeStylusEvents.remove(device);
+    _stylusUpTimers.remove(device)?.cancel();
+    if (last == null) return;
+    void dispatch() {
+      if (_activeStylusEvents.containsKey(device)) return;
+      handlePointerEvent(
+        PointerRemovedEvent(
+          viewId: last.viewId,
+          timeStamp: last.timeStamp,
+          kind: last.kind,
+          device: last.device,
+          position: last.position,
+        ),
+      );
+    }
+
+    if (locked) {
+      addPostFrameCallback((_) => dispatch());
+    } else {
+      scheduleMicrotask(dispatch);
+    }
+  }
+
+  @override
+  void handlePointerEvent(PointerEvent event) {
+    if (Platform.isAndroid) {
+      if (_isStylus(event.kind)) {
+        if (event is PointerRemovedEvent) {
+          _activeStylusEvents.remove(event.device);
+          _stylusUpTimers.remove(event.device)?.cancel();
+        } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+          _activeStylusEvents[event.device] = event;
+          _stylusUpTimers.remove(event.device)?.cancel();
+          _stylusUpTimers[event.device] = Timer(const Duration(milliseconds: 80), () => _scheduleStylusRemove(event.device));
+        } else {
+          _stylusUpTimers.remove(event.device)?.cancel();
+          _activeStylusEvents[event.device] = event;
+        }
+      } else if (event.kind == PointerDeviceKind.touch && event is PointerDownEvent && _activeStylusEvents.isNotEmpty) {
+        clearStylusHover(force: true);
+      }
+    }
+    super.handlePointerEvent(event);
+  }
 }
 
 /// raw pointer listeners run for any mouse button, back & forward shouldn't reach them.

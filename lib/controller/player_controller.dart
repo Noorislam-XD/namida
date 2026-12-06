@@ -62,21 +62,25 @@ class Player {
   RxBaseCore<bool> get displayPlaying => _audioHandler.displayPlaying;
 
   Selectable? get currentTrack {
+    if (currentQueue.value.isEmpty) return null;
     final item = _audioHandler.currentItem.value;
     return item is Selectable ? item : null;
   }
 
   Selectable? get currentTrackR {
+    if (currentQueue.valueR.isEmpty) return null;
     final item = _audioHandler.currentItem.valueR;
     return item is Selectable ? item : null;
   }
 
   YoutubeID? get currentVideo {
+    if (currentQueue.value.isEmpty) return null;
     final item = _audioHandler.currentItem.value;
     return item is YoutubeID ? item : null;
   }
 
   YoutubeID? get currentVideoR {
+    if (currentQueue.valueR.isEmpty) return null;
     final item = _audioHandler.currentItem.valueR;
     return item is YoutubeID ? item : null;
   }
@@ -1019,6 +1023,7 @@ class Player {
   }
 
   bool isCurrentItem(Playable item) {
+    if (currentQueue.value.isEmpty) return false;
     final current = _audioHandler.currentItem.value;
     if (current == null) return false;
     return _isSameItem(item, current);

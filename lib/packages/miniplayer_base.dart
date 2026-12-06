@@ -599,8 +599,9 @@ class _NamidaMiniPlayerBaseState<E, S> extends State<NamidaMiniPlayerBase<E, S>>
           child: MPCustomIconButton(
             tooltipCallback: null,
             onPressed: <T extends Playable>() {
-              settings.enableLyrics.save(!settings.enableLyrics.value);
-              Lyrics.inst.updateLyrics(_getcurrentItem);
+              final enable = !settings.enableLyrics.value;
+              settings.enableLyrics.save(enable);
+              if (enable) Lyrics.inst.updateLyrics(_getcurrentItem);
             },
             icon: NamidaMiniPlayerBase.getLrcButton(
               iconSize: MPCustomIconButton.defaultIconSize,
@@ -1338,8 +1339,9 @@ class _NamidaMiniPlayerBaseState<E, S> extends State<NamidaMiniPlayerBase<E, S>>
                                             onDoubleTap: isLRCViewVisible
                                                 ? null
                                                 : () {
-                                                    settings.enableLyrics.save(!settings.enableLyrics.value);
-                                                    Lyrics.inst.updateLyrics(currentItem);
+                                                    final enable = !settings.enableLyrics.value;
+                                                    settings.enableLyrics.save(enable);
+                                                    if (enable) Lyrics.inst.updateLyrics(currentItem);
                                                   },
                                             child: currentImage,
                                           );

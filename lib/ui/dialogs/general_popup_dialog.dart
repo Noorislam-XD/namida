@@ -127,7 +127,7 @@ Future<void> showGeneralPopupDialog(
       Player.inst.moveItemsToLast(indices).closeDialog();
     };
   }
-  final isSingleAndCurrentTrack = isSingle && tracks.first == Player.inst.currentTrack?.track;
+  final isSingleAndCurrentTrack = isSingle && Player.inst.currentQueue.value.isNotEmpty && tracks.first == Player.inst.currentTrack?.track;
   final int? stopAfterItems = isSingleAndFromQueue
       ? Player.inst.sleepAfterItemsForIndex(index)
       : isSingleAndCurrentTrack

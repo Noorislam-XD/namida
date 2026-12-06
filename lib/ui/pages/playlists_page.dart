@@ -308,14 +308,34 @@ class _PlaylistsPageState extends State<PlaylistsPage> with TickerProviderStateM
   final _isSelecting = false.obs;
   final _selectionFocusNode = FocusNode(skipTraversal: true);
   final _collapsedSections = <PlaylistTagKey>{}.obs;
+  late final TextEditingController? _dialogSearchController = widget.tracksToAdd != null ? TextEditingController() : null;
 
   @override
   void dispose() {
+    final dialogSearch = _dialogSearchController;
+    if (dialogSearch != null) {
+      if (dialogSearch.text.isNotEmpty) {
+        SearchSortController.inst.searchMedia(LibraryTab.playlists.textSearchController?.text ?? '', MediaType.playlist);
+      }
+      dialogSearch.dispose();
+    }
     _selection.dispose();
     _isSelecting.close();
     _selectionFocusNode.dispose();
     _collapsedSections.close();
     super.dispose();
+  }
+
+  bool _onDialogSearchBoxVisibilityChange(bool newShow) {
+    final controller = _dialogSearchController;
+    if (controller == null || controller.text.isNotEmpty) return false;
+    if (!newShow) ScrollSearchController.inst.unfocusKeyboard();
+    return true;
+  }
+
+  void _onDialogSearchClosePressed() {
+    _dialogSearchController?.clear();
+    SearchSortController.inst.searchMedia('', MediaType.playlist);
   }
 
   void _startSelecting() {
@@ -423,18 +443,22 @@ class _PlaylistsPageState extends State<PlaylistsPage> with TickerProviderStateM
                       : const ChangeGridCountWidget(
                           tab: libraryTab,
                         ),
-                  isBarVisible: libraryTab.isBarVisible.valueR,
+                  isBarVisible: isInsideDialog || libraryTab.isBarVisible.valueR,
                   leftText: leftText,
                   leftTextIcon: libraryTab.toIcon(),
-                  onSearchBoxVisibilityChange: (newShow) => ScrollSearchController.inst.onSearchBoxVisibiltyChange(libraryTab, newShow),
-                  onCloseButtonPressed: () => ScrollSearchController.inst.clearSearchTextField(libraryTab),
+                  onSearchBoxVisibilityChange: isInsideDialog
+                      ? _onDialogSearchBoxVisibilityChange
+                      : (newShow) => ScrollSearchController.inst.onSearchBoxVisibiltyChange(libraryTab, newShow),
+                  onCloseButtonPressed: isInsideDialog
+                      ? _onDialogSearchClosePressed
+                      : () => ScrollSearchController.inst.clearSearchTextField(libraryTab),
                   sortByMenuWidget: SortByMenu(
                     title: sorting.entries.first.type.toText(),
                     popupMenuChild: const SortByMenuPlaylist(),
                     isCurrentlyReversed: sortReverse,
                     onReverseIconTap: () => SearchSortController.inst.sortMedia(MediaType.playlist, reverse: !sortReverse),
                   ),
-                  textFieldController: libraryTab.textSearchControllerR,
+                  textFieldController: isInsideDialog ? _dialogSearchController : libraryTab.textSearchControllerR,
                   textFieldHintText: lang.filterPlaylists,
                   onTextFieldValueChanged: (value) => SearchSortController.inst.searchMedia(value, MediaType.playlist),
                 );
@@ -448,7 +472,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> with TickerProviderStateM
                   child: SmoothCustomScrollView(
                     controller: scrollController,
                     slivers: [
-                      const SliverToBoxAdapter(child: listHeader),
+                      if (!isInsideDialog) const SliverToBoxAdapter(child: listHeader),
 
                       if (!isInsideDialog)
                         SliverToBoxAdapter(

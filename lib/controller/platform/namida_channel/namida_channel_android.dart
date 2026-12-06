@@ -235,6 +235,11 @@ class _NamidaChannelAndroid extends NamidaChannel {
           for (final fn in _onDestroy) {
             fn();
           }
+
+        case 'onStylusHoverExit':
+          for (final fn in _onStylusHoverExit) {
+            fn();
+          }
       }
     });
   }
